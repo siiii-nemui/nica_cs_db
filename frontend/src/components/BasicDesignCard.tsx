@@ -110,19 +110,26 @@ function BasicDesignCard({
         ))}
 
         {/* ボーナス: single-select radio, +1 to the chosen column */}
-        <div className={`grid ${gridCols} gap-1 items-center`}>
+        {/* Drawn by hand rather than <input type="radio">: browsers render disabled
+            native radios all the same gray, hiding the selection in view mode. */}
+        <div role="radiogroup" aria-label="ボーナス" className={`grid ${gridCols} gap-1 items-center`}>
           <label className="text-xs text-gray-400 bg-[#222222] py-1 px-2 text-center rounded border border-gray-700">
             ボーナス
           </label>
           {PART_TYPES.map((t) => (
             <div key={t} className="flex justify-center">
-              <input
-                type="radio"
-                name="bonus-type"
-                checked={bonusType === t}
-                onChange={() => onBonusTypeChange(t)}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={bonusType === t}
+                aria-label={`ボーナス：${t}`}
+                onClick={() => onBonusTypeChange(t)}
                 disabled={readOnly}
-                className="w-4 h-4 accent-[#e74c3c]"
+                className={`w-4 h-4 rounded-full border-2 transition-colors ${
+                  bonusType === t
+                    ? 'border-[#e74c3c] bg-[#e74c3c]'
+                    : `border-gray-500 ${readOnly ? '' : 'hover:border-[#e74c3c]'}`
+                }`}
               />
             </div>
           ))}
