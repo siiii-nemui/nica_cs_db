@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Menu, Upload, Save, Eye, Link2 } from 'lucide-react';
+import { Menu, Upload, Save, Eye, Link2, Pencil } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import BasicInfoCard from '../components/BasicInfoCard';
 import BasicDesignCard from '../components/BasicDesignCard';
 import ActionValueCard from '../components/ActionValueCard';
@@ -32,6 +33,7 @@ interface Props {
 
 function CharacterSheetPage({ readOnly }: Props) {
   const { id } = useParams<{ id: string }>();
+  const { userId } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [character, setCharacter] = useState<Character | null | undefined>(undefined);
   const [savedAt, setSavedAt] = useState<number | null>(null);
@@ -240,6 +242,16 @@ function CharacterSheetPage({ readOnly }: Props) {
               <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">閲覧</span>
             </Link>
           )}
+          {/* Only the owner can save, so others viewing via a shared URL don't get 編集. */}
+          {readOnly && userId !== null && character.ownerId === userId && (
+            <Link
+              to={`/characters/${character.id}/edit`}
+              className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
+            >
+              <Pencil size={18} />
+              <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">編集</span>
+            </Link>
+          )}
           <button
             onClick={handleExport}
             className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
@@ -247,17 +259,15 @@ function CharacterSheetPage({ readOnly }: Props) {
             <Upload size={18} />
             <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">{copiedAt ? 'コピー済' : '出力'}</span>
           </button>
-          {!readOnly && (
-            <button
-              onClick={handleShare}
-              className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
-            >
-              <Link2 size={18} />
-              <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">
-                {sharedAt ? 'コピー済' : '共有URL'}
-              </span>
-            </button>
-          )}
+          <button
+            onClick={handleShare}
+            className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
+          >
+            <Link2 size={18} />
+            <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">
+              {sharedAt ? 'コピー済' : '共有URL'}
+            </span>
+          </button>
           {!readOnly && (
             <button
               onClick={handleSave}

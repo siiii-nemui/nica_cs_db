@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { PartSkill } from '../types';
-import { MANEUVER_GROUPS, SKILL_SOURCE_CATEGORIES, BREAKABLE_CATEGORIES, TIMINGS, PART_TYPES } from '../types';
+import {
+  MANEUVER_GROUPS,
+  SKILL_SOURCE_CATEGORIES,
+  BREAKABLE_CATEGORIES,
+  TIMINGS,
+  ACQUISITION_SOURCES,
+  isLeveledAcquisition,
+} from '../types';
 
 interface Props {
   parts: PartSkill[];
@@ -216,20 +223,22 @@ function PartsSkillsCard({ parts, onChange, readOnly }: Props) {
                             onChange={(e) =>
                               updatePart(part.id, {
                                 acquisitionType: e.target.value || undefined,
-                                acquisitionLevel: e.target.value ? (part.acquisitionLevel ?? 1) : undefined,
+                                acquisitionLevel: isLeveledAcquisition(e.target.value)
+                                  ? (part.acquisitionLevel ?? 1)
+                                  : undefined,
                               })
                             }
                             disabled={readOnly}
                             className="bg-[#333333] border-none rounded py-1 px-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#e74c3c]"
                           >
                             <option value="">取得先：基本</option>
-                            {PART_TYPES.map((t) => (
+                            {ACQUISITION_SOURCES.map((t) => (
                               <option key={t} value={t}>
                                 {t}
                               </option>
                             ))}
                           </select>
-                          {part.acquisitionType && (
+                          {isLeveledAcquisition(part.acquisitionType) && (
                             <input
                               type="number"
                               min={1}

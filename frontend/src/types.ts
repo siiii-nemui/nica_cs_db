@@ -110,6 +110,13 @@ export const CLASSES = [
 export const INITIAL_PLACEMENTS = ['煉獄', '花園', '楽園'] as const;
 
 export const PART_TYPES = ['武装', '変異', '改造'] as const;
+
+// 取得先: a 強化値 (武装/変異/改造, taken with a level n), or a skill such as
+// 歪極 (変異3) / 時計仕掛け (改造3) whose level is fixed by the skill itself.
+export const ACQUISITION_SOURCES = [...PART_TYPES, '歪極', '時計仕掛け'] as const;
+const LEVELED_ACQUISITION_SOURCES: readonly string[] = PART_TYPES;
+export const isLeveledAcquisition = (source: string | undefined) =>
+  source !== undefined && LEVELED_ACQUISITION_SOURCES.includes(source);
 export type PartType = (typeof PART_TYPES)[number];
 
 export type ActionValueRow = Record<PartType, number>;
