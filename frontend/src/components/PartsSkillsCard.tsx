@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { PartSkill } from '../types';
-import { MANEUVER_GROUPS, SKILL_SOURCE_CATEGORIES, BREAKABLE_CATEGORIES, TIMINGS } from '../types';
+import { MANEUVER_GROUPS, SKILL_SOURCE_CATEGORIES, BREAKABLE_CATEGORIES, TIMINGS, PART_TYPES } from '../types';
 
 interface Props {
   parts: PartSkill[];
@@ -209,6 +209,39 @@ function PartsSkillsCard({ parts, onChange, readOnly }: Props) {
                           className="w-14 shrink-0 bg-[#333333] border-none rounded py-1 px-2 text-xs text-center focus:outline-none focus:ring-1 focus:ring-[#e74c3c]"
                         />
                       );
+                      const acquisitionInput = isBreakableGroup && (
+                        <div className="flex items-center gap-1 shrink-0" title="取得先">
+                          <select
+                            value={part.acquisitionType ?? ''}
+                            onChange={(e) =>
+                              updatePart(part.id, {
+                                acquisitionType: e.target.value || undefined,
+                                acquisitionLevel: e.target.value ? (part.acquisitionLevel ?? 1) : undefined,
+                              })
+                            }
+                            disabled={readOnly}
+                            className="bg-[#333333] border-none rounded py-1 px-2 text-xs focus:outline-none focus:ring-1 focus:ring-[#e74c3c]"
+                          >
+                            <option value="">取得先：基本</option>
+                            {PART_TYPES.map((t) => (
+                              <option key={t} value={t}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                          {part.acquisitionType && (
+                            <input
+                              type="number"
+                              min={1}
+                              title="取得先の強化値"
+                              value={part.acquisitionLevel ?? 1}
+                              onChange={(e) => updatePart(part.id, { acquisitionLevel: Number(e.target.value) })}
+                              disabled={readOnly}
+                              className="w-12 bg-[#333333] border-none rounded py-1 px-2 text-xs text-center focus:outline-none focus:ring-1 focus:ring-[#e74c3c]"
+                            />
+                          )}
+                        </div>
+                      );
                       const deleteButton = !readOnly && (
                         <button
                           onClick={() => removePart(part.id)}
@@ -234,9 +267,10 @@ function PartsSkillsCard({ parts, onChange, readOnly }: Props) {
                             {costInput}
                             {rangeInput}
                             {actionBonusInput}
+                            {acquisitionInput}
                           </div>
 
-                          {/* Desktop layout: 使用/破損〜行動値補正 in one row */}
+                          {/* Desktop layout: 使用/破損〜取得先 in one row */}
                           <div className="hidden lg:flex items-center gap-2 mb-2">
                             {usedToggle}
                             {brokenToggle}
@@ -246,6 +280,7 @@ function PartsSkillsCard({ parts, onChange, readOnly }: Props) {
                             {costInput}
                             {rangeInput}
                             {actionBonusInput}
+                            {acquisitionInput}
                             {deleteButton}
                           </div>
                         </>

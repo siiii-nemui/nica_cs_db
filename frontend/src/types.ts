@@ -9,6 +9,10 @@ export interface PartSkill {
   actionBonus: number;
   isUsed: boolean;
   isBroken: boolean;
+  // 取得先 (武装/変異/改造 + level n). Absent means a 基本パーツ, which also
+  // covers parts saved before this field existed.
+  acquisitionType?: string;
+  acquisitionLevel?: number;
 }
 
 export interface Attachment {
