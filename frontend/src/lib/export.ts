@@ -9,11 +9,6 @@ export function calculateActionValue(character: Character): number {
   return BASE_ACTION_VALUE + bonusTotal;
 }
 
-export function calculateMaxActionValue(character: Character): number {
-  const bonusTotal = character.parts.reduce((sum, p) => sum + p.actionBonus, 0);
-  return BASE_ACTION_VALUE + bonusTotal;
-}
-
 const FIXED_COMMANDS_HEADER = [
   'nm 未練決定',
   '　',
@@ -38,12 +33,16 @@ const FIXED_COMMANDS_HEADER = [
 
 export function buildCocofoliaExport(character: Character): string {
   const actionValue = calculateActionValue(character);
-  const maxActionValue = calculateMaxActionValue(character);
+  const fragmentCount = character.memoryFragments.length;
 
   const status = [
-    { label: '最大行動値', value: actionValue, max: maxActionValue },
-    { label: '記憶のカケラ', value: BREAKABLE_CATEGORIES.length, max: BREAKABLE_CATEGORIES.length },
+    { label: '記憶のカケラ', value: fragmentCount, max: fragmentCount },
     ...character.attachments.map((a) => ({ label: a.target, value: a.madness, max: MAX_MADNESS })),
+    // Body parts: intact parts out of the total, so damage shows on the piece.
+    ...BREAKABLE_CATEGORIES.map((category) => {
+      const parts = character.parts.filter((p) => p.category === category);
+      return { label: category, value: parts.filter((p) => !p.isBroken).length, max: parts.length };
+    }),
   ];
 
   const maneuverLines = MANEUVER_GROUPS.flatMap((group) =>
