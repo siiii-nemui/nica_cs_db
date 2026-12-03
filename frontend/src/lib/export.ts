@@ -42,7 +42,7 @@ export function buildCocofoliaExport(character: Character): string {
 
   const status = [
     { label: '最大行動値', value: actionValue, max: maxActionValue },
-    { label: '回復上限', value: BREAKABLE_CATEGORIES.length, max: BREAKABLE_CATEGORIES.length },
+    { label: '記憶のカケラ', value: BREAKABLE_CATEGORIES.length, max: BREAKABLE_CATEGORIES.length },
     ...character.attachments.map((a) => ({ label: a.target, value: a.madness, max: MAX_MADNESS })),
   ];
 
@@ -53,11 +53,12 @@ export function buildCocofoliaExport(character: Character): string {
   );
 
   const commands = FIXED_COMMANDS_HEADER + maneuverLines.join('\n');
+  const { name, furigana } = character.basicInfo;
 
   return JSON.stringify({
     kind: 'character',
     data: {
-      name: character.basicInfo.name,
+      name: furigana ? `${name}（${furigana}）` : name,
       memo: character.memo,
       initiative: actionValue,
       status,
