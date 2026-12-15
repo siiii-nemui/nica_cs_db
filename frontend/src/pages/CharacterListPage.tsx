@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Pencil, Eye, Upload, Trash2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
+import LoadingScreen from '../components/LoadingScreen';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/toastContext';
 import { getCharacters, deleteCharacter, createCharacter } from '../lib/api';
 import { buildCocofoliaExport, copyToClipboard } from '../lib/export';
 import { emptyBasicInfo, emptyCharacterDesign, createDefaultParts } from '../types';
@@ -13,7 +15,7 @@ function CharacterListPage() {
   const navigate = useNavigate();
   const [characters, setCharacters] = useState<Character[]>([]);
   const [loading, setLoading] = useState(true);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     if (authLoading) return;
@@ -41,7 +43,7 @@ function CharacterListPage() {
       });
       navigate(`/characters/${character.id}/edit`);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'キャラクターの作成に失敗しました。');
+      toast.error(err instanceof Error ? err.message : 'キャラクターの作成に失敗しました。');
     }
   };
 
@@ -50,22 +52,22 @@ function CharacterListPage() {
     try {
       await deleteCharacter(id);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : '削除に失敗しました。');
+      toast.error(err instanceof Error ? err.message : '削除に失敗しました。');
       return;
     }
     setCharacters(characters.filter((c) => c.id !== id));
+    toast.success('削除しました');
   };
 
   const handleExport = async (id: string) => {
     const character = characters.find((c) => c.id === id);
     if (!character) return;
     const ok = await copyToClipboard(buildCocofoliaExport(character));
-    if (!ok) return;
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 1500);
+    if (ok) toast.success('駒データをクリップボードにコピーしました');
+    else toast.error('コピーに失敗しました。ブラウザのクリップボード許可を確認してください。');
   };
 
-  if (authLoading || loading) return null;
+  if (authLoading || loading) return <LoadingScreen />;
 
   if (!userId) {
     return (
@@ -128,7 +130,7 @@ function CharacterListPage() {
                   className="flex items-center space-x-1 text-xs bg-[#222222] hover:bg-[#333333] border border-gray-700 rounded px-2 py-1 transition-colors shrink-0"
                 >
                   <Upload size={14} />
-                  <span>{copiedId === c.id ? 'コピー済' : '出力'}</span>
+                  <span>出力</span>
                 </button>
                 <button
                   onClick={() => handleDelete(c.id)}

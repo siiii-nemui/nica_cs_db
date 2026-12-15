@@ -1,0 +1,23 @@
+name: Keep backend awake
+
+# Render's free plan stops the service after ~15 minutes without traffic, and the
+# next visitor then waits about a minute for it to start. Supabase's free plan
+# likewise pauses a project that sits idle. This pings the backend, which also
+# runs a trivial DB query, often enough to avoid both.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      # The goal is just to deliver traffic, so a non-200 (e.g. while Supabase is
+      # paused) is logged but must not fail the job: a failing schedule would
+      # email a failure notice every 5 minutes.
+      - name: Ping backend
+        run: |
+          curl -sS --retry 3 --retry-delay 10 --max-time 90 -o /dev/null \
+            -w "keepalive responded HTTP %{http_code}\n" \
+            https://nica-cs-db-api.onrender.com/api/keepalive || true

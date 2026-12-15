@@ -3,6 +3,7 @@ import 'express-async-errors';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import { pool } from './db/pool.js';
 import { sessionMiddleware } from './session.js';
 import authRoutes from './routes/auth.js';
 import characterRoutes from './routes/characters.js';
@@ -33,6 +34,14 @@ app.use('/api/auth', authRoutes);
 app.use('/api/characters', characterRoutes);
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+// Pinged on a schedule (.github/workflows/keep-alive.yml) so Render's free
+// instance doesn't sleep. The query also counts as activity for Supabase,
+// which pauses free projects that sit idle.
+app.get('/api/keepalive', async (_req, res) => {
+  await pool.query('select 1');
+  res.json({ ok: true });
+});
 
 // Without this, a rejected async handler (e.g. a DB error) crashes the process.
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Menu, Upload, Save, Eye, Link2, Pencil } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useToast } from '../contexts/toastContext';
+import LoadingScreen from '../components/LoadingScreen';
 import BasicInfoCard from '../components/BasicInfoCard';
 import BasicDesignCard from '../components/BasicDesignCard';
 import ActionValueCard from '../components/ActionValueCard';
@@ -34,11 +36,9 @@ interface Props {
 function CharacterSheetPage({ readOnly }: Props) {
   const { id } = useParams<{ id: string }>();
   const { userId } = useAuth();
+  const toast = useToast();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [character, setCharacter] = useState<Character | null | undefined>(undefined);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
-  const [copiedAt, setCopiedAt] = useState<number | null>(null);
-  const [sharedAt, setSharedAt] = useState<number | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -47,7 +47,7 @@ function CharacterSheetPage({ readOnly }: Props) {
       .catch(() => setCharacter(null));
   }, [id]);
 
-  if (character === undefined) return null;
+  if (character === undefined) return <LoadingScreen />;
 
   if (character === null) {
     return (
@@ -76,9 +76,9 @@ function CharacterSheetPage({ readOnly }: Props) {
     try {
       const saved = await saveCharacter(character);
       setCharacter(saved);
-      setSavedAt(Date.now());
+      toast.success('保存しました');
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : '保存に失敗しました。');
+      toast.error(err instanceof Error ? err.message : '保存に失敗しました。');
     }
   };
 
@@ -91,13 +91,15 @@ function CharacterSheetPage({ readOnly }: Props) {
 
   const handleExport = async () => {
     const ok = await copyToClipboard(buildCocofoliaExport(character));
-    if (ok) setCopiedAt(Date.now());
+    if (ok) toast.success('駒データをクリップボードにコピーしました');
+    else toast.error('コピーに失敗しました。ブラウザのクリップボード許可を確認してください。');
   };
 
   const handleShare = async () => {
     const url = `${window.location.origin}/characters/${character.id}/view`;
     const ok = await copyToClipboard(url);
-    if (ok) setSharedAt(Date.now());
+    if (ok) toast.success('共有URLをクリップボードにコピーしました');
+    else toast.error('コピーに失敗しました。ブラウザのクリップボード許可を確認してください。');
   };
 
   return (
@@ -257,16 +259,14 @@ function CharacterSheetPage({ readOnly }: Props) {
             className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
           >
             <Upload size={18} />
-            <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">{copiedAt ? 'コピー済' : '出力'}</span>
+            <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">出力</span>
           </button>
           <button
             onClick={handleShare}
             className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
           >
             <Link2 size={18} />
-            <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">
-              {sharedAt ? 'コピー済' : '共有URL'}
-            </span>
+            <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">共有URL</span>
           </button>
           {!readOnly && (
             <button
@@ -274,9 +274,7 @@ function CharacterSheetPage({ readOnly }: Props) {
               className="flex flex-col items-center justify-center bg-[#111111] hover:bg-[#222222] transition-colors rounded p-1 w-10 h-10 lg:w-12 lg:h-12 shrink-0 text-white"
             >
               <Save size={18} />
-              <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">
-                {savedAt ? '保存済' : '保存'}
-              </span>
+              <span className="text-[10px] mt-0.5 font-bold text-[#e74c3c]">保存</span>
             </button>
           )}
         </div>

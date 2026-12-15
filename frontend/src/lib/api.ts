@@ -7,15 +7,36 @@ const API_BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://
 
 type CharacterInput = Omit<Character, 'id' | 'ownerId' | 'updatedAt'>;
 
-async function apiFetch(path: string, options: RequestInit = {}) {
-  try {
-    return await fetch(`${API_BASE}${path}`, {
-      ...options,
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...options.headers },
-    });
-  } catch {
-    throw new Error('サーバーに接続できませんでした。時間をおいて再度お試しください。');
+// While a sleeping backend boots (about a minute), requests fail with a network
+// error or a 502/503/504 from the proxy. Reads are safe to repeat, so retry
+// them for roughly that long; writes are never retried (they could duplicate).
+const WAKE_RETRY_DELAYS_MS = [2000, 3000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
+const TRANSIENT_STATUSES = [502, 503, 504];
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function apiFetch(path: string, options: RequestInit = {}): Promise<Response> {
+  const isRead = !options.method || options.method === 'GET';
+  const retries = isRead ? WAKE_RETRY_DELAYS_MS.length : 0;
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+      });
+      if (attempt < retries && TRANSIENT_STATUSES.includes(res.status)) {
+        await sleep(WAKE_RETRY_DELAYS_MS[attempt]);
+        continue;
+      }
+      return res;
+    } catch {
+      if (attempt >= retries) {
+        throw new Error('サーバーに接続できませんでした。時間をおいて再度お試しください。');
+      }
+      await sleep(WAKE_RETRY_DELAYS_MS[attempt]);
+    }
   }
 }
 
