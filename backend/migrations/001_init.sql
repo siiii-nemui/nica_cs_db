@@ -22,5 +22,11 @@ create table if not exists characters (
 
 create index if not exists characters_owner_id_idx on characters(owner_id);
 
--- Note: the session store table used by connect-pg-simple is created
--- automatically at server startup via the `createTableIfMissing` option.
+-- Session store for connect-pg-simple (matches its table.sql).
+create table if not exists "session" (
+  sid varchar not null primary key,
+  sess json not null,
+  expire timestamp(6) not null
+);
+
+create index if not exists idx_session_expire on "session" (expire);
