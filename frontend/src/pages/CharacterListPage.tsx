@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Pencil, Eye, Upload, Trash2 } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import LoadingScreen from '../components/LoadingScreen';
+import LoadError from '../components/LoadError';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/toastContext';
 import { getCharacters, deleteCharacter, createCharacter } from '../lib/api';
@@ -15,6 +16,7 @@ function CharacterListPage() {
   const navigate = useNavigate();
   const [characters, setCharacters] = useState<Character[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const toast = useToast();
 
   useEffect(() => {
@@ -25,7 +27,7 @@ function CharacterListPage() {
     }
     getCharacters()
       .then((chars) => setCharacters(chars))
-      .catch(() => setCharacters([]))
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, [authLoading, userId]);
 
@@ -68,6 +70,8 @@ function CharacterListPage() {
   };
 
   if (authLoading || loading) return <LoadingScreen />;
+
+  if (loadFailed) return <LoadError />;
 
   if (!userId) {
     return (

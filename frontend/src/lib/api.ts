@@ -7,10 +7,10 @@ const API_BASE = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://
 
 type CharacterInput = Omit<Character, 'id' | 'ownerId' | 'updatedAt'>;
 
-// While a sleeping backend boots (about a minute), requests fail with a network
+// While a sleeping backend boots (a minute or more), requests fail with a network
 // error or a 502/503/504 from the proxy. Reads are safe to repeat, so retry
-// them for roughly that long; writes are never retried (they could duplicate).
-const WAKE_RETRY_DELAYS_MS = [2000, 3000, 5000, 5000, 5000, 5000, 5000, 5000, 5000, 5000];
+// them for about two minutes; writes are never retried (they could duplicate).
+const WAKE_RETRY_DELAYS_MS = [2000, 3000, ...Array<number>(22).fill(5000)];
 const TRANSIENT_STATUSES = [502, 503, 504];
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -77,15 +77,20 @@ export async function getCurrentUserId(): Promise<string | null> {
   return body.id ?? null;
 }
 
+// Only "not logged in" / "no such character" are answers; any other failure is a
+// server problem and must surface as an error. Returning [] or undefined for
+// those made a connection failure look like lost data or a missing character.
 export async function getCharacters(): Promise<Character[]> {
   const res = await apiFetch('/api/characters');
-  if (!res.ok) return [];
+  if (res.status === 401) return [];
+  if (!res.ok) throw new Error('サーバーに接続できませんでした。');
   return res.json();
 }
 
 export async function getCharacter(id: string): Promise<Character | undefined> {
   const res = await apiFetch(`/api/characters/${id}`);
-  if (!res.ok) return undefined;
+  if (res.status === 404) return undefined;
+  if (!res.ok) throw new Error('サーバーに接続できませんでした。');
   return res.json();
 }
 

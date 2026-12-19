@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader';
 import { useAuth } from '../contexts/AuthContext';
 
 function LoginPage() {
-  const { login } = useAuth();
+  const { login, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [id, setId] = useState('');
@@ -53,12 +53,20 @@ function LoginPage() {
 
           {error && <div className="text-xs text-[#e74c3c]">{error}</div>}
 
+          {/* The form appears instantly, but a sleeping backend takes a minute or more
+              to wake. Sending before it's up fails, so hold the button until it answers. */}
           <button
             type="submit"
-            className="w-full bg-[#e74c3c] hover:bg-[#c0392b] transition-colors text-white font-bold rounded py-2"
+            disabled={authLoading}
+            className="w-full bg-[#e74c3c] hover:bg-[#c0392b] disabled:opacity-60 disabled:cursor-wait transition-colors text-white font-bold rounded py-2"
           >
-            ログイン
+            {authLoading ? 'サーバーに接続中…' : 'ログイン'}
           </button>
+          {authLoading && (
+            <p className="text-xs text-gray-500 text-center">
+              サーバーを起動しています。しばらく使われていなかった場合、1分ほどかかることがあります。
+            </p>
+          )}
 
           <div className="text-xs text-gray-500 text-center">
             アカウントをお持ちでない方は{' '}

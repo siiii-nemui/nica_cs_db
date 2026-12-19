@@ -4,6 +4,7 @@ import { Menu, Upload, Save, Eye, Link2, Pencil } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/toastContext';
 import LoadingScreen from '../components/LoadingScreen';
+import LoadError from '../components/LoadError';
 import BasicInfoCard from '../components/BasicInfoCard';
 import BasicDesignCard from '../components/BasicDesignCard';
 import ActionValueCard from '../components/ActionValueCard';
@@ -39,13 +40,16 @@ function CharacterSheetPage({ readOnly }: Props) {
   const toast = useToast();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [character, setCharacter] = useState<Character | null | undefined>(undefined);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!id) return;
     getCharacter(id)
       .then((c) => setCharacter(c ?? null))
-      .catch(() => setCharacter(null));
+      .catch(() => setLoadFailed(true));
   }, [id]);
+
+  if (loadFailed) return <LoadError />;
 
   if (character === undefined) return <LoadingScreen />;
 

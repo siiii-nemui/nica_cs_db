@@ -4,7 +4,7 @@ import PageHeader from '../components/PageHeader';
 import { useAuth } from '../contexts/AuthContext';
 
 function SignupPage() {
-  const { signup } = useAuth();
+  const { signup, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [id, setId] = useState('');
   const [password, setPassword] = useState('');
@@ -68,10 +68,16 @@ function SignupPage() {
 
           <button
             type="submit"
-            className="w-full bg-[#e74c3c] hover:bg-[#c0392b] transition-colors text-white font-bold rounded py-2"
+            disabled={authLoading}
+            className="w-full bg-[#e74c3c] hover:bg-[#c0392b] disabled:opacity-60 disabled:cursor-wait transition-colors text-white font-bold rounded py-2"
           >
-            登録する
+            {authLoading ? 'サーバーに接続中…' : '登録する'}
           </button>
+          {authLoading && (
+            <p className="text-xs text-gray-500 text-center">
+              サーバーを起動しています。しばらく使われていなかった場合、1分ほどかかることがあります。
+            </p>
+          )}
 
           <div className="text-xs text-gray-500 text-center">
             既にアカウントをお持ちの方は{' '}
